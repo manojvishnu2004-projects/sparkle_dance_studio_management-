@@ -36,6 +36,7 @@ yarn-error.log*
 # local sqlite db and uploads
 /prisma/dev.db*
 /public/uploads/
+/.netlify/
 
 # vercel
 .vercel
