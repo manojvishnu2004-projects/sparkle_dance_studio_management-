@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sparkle Dance Studio, Nelamangala — Studio Management Platform
 
-## Getting Started
+A complete, full-stack, responsive SaaS platform for managing dance studio operations: students, instructors, batches, attendance, timetables with conflict prevention, enquiry pipelines, events, student progress, announcements, gallery media, reporting (PDF & Excel), role-based access control, and a connected public studio website.
 
-First, run the development server:
+> **Scope Note:** This is strictly an operational and data management platform (zero payment gateways, billing, invoices, or fee tracking).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Tech Stack
+- **Frontend & Backend:** Next.js 16 (App Router, TypeScript)
+- **Styling:** Tailwind CSS v4 + Inter & Poppins typography
+- **ORM & Database:** Prisma ORM (`prisma/schema.prisma` for local SQLite; `prisma/schema.postgres.prisma` for PostgreSQL/Netlify)
+- **Authentication & RBAC:** Signed HTTP-only JWT sessions (`jose`) + `bcryptjs` password hashing + Next.js `src/proxy.ts` route protection (`OWNER`, `INSTRUCTOR`, `PARENT_STUDENT`)
+- **Charts & Exports:** Recharts, `jspdf` + `jspdf-autotable` (PDF), `xlsx` (Excel)
+- **Media Storage:** Netlify Blobs (`studio-media` store served via `/api/media/[...key]`) in Netlify production, with automatic local `public/uploads/` fallback in development.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Demo Login Credentials
+| Role | Email | Password | Portal |
+|---|---|---|---|
+| **Owner / Admin** | `owner@danceflowpro.com` | `DanceFlow2026!` | `/dashboard` |
+| **Instructor** | `elena@danceflowpro.com` | `Instructor2026!` | `/dashboard` |
+| **Parent / Student** | `parent@danceflowpro.com` | `Student2026!` | `/portal` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demonstration records are tagged `isDemo = true` and can be cleared safely at any time from **Settings & Logs → Clear All Demo Records** without affecting real studio data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local Setup
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Configure `.env`:
+   ```env
+   DATABASE_URL="file:./dev.db"
+   AUTH_SECRET="replace-with-strong-random-secret"
+   ```
+3. Push database schema & seed demo data:
+   ```bash
+   npx prisma db push
+   npx tsx prisma/seed.ts
+   ```
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-## Learn More
+## Deploying to Netlify (PostgreSQL + Netlify Blobs)
+The repository includes `netlify.toml`, `prisma/schema.postgres.prisma`, and automatic **Netlify Blobs** media storage:
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Create a PostgreSQL database** (e.g., Netlify DB powered by Neon, Neon, or Supabase) and copy its connection string (`DATABASE_URL`).
+2. **Push the PostgreSQL tables & initial data** once from your machine:
+   ```powershell
+   $env:DATABASE_URL="postgresql://YOUR_CLOUD_DB_URL"
+   npx prisma db push --schema=prisma/schema.postgres.prisma
+   npx tsx prisma/seed.ts
+   ```
+3. **Push to GitHub** and import the repository in **Netlify** (https://app.netlify.com).
+   - `netlify.toml` automatically switches Prisma to `schema.postgres.prisma`, runs `npx prisma generate && npm run build`, and configures `@netlify/plugin-nextjs`.
+4. **Set Environment Variables in Netlify** (**Site configuration → Environment variables**):
+   - `DATABASE_URL` = your PostgreSQL connection string
+   - `AUTH_SECRET` = a strong random 32+ character secret
+5. **Deploy site** — uploaded photos and videos will automatically save to **Netlify Blobs** and serve via `/api/media/...`.

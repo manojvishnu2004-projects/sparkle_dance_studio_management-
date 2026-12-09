@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  name                String
+  passwordHash        String
+  role                String         @default("OWNER") // OWNER | INSTRUCTOR | PARENT_STUDENT
+  isActive            Boolean        @default(true)
+  instructorId        String?        @unique
+  instructor          Instructor?    @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  studentId           String?        @unique
+  student             Student?       @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  resetToken          String?
+  resetTokenExpiresAt DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  attendanceMarked    Attendance[]
+  announcements       Announcement[]
+  activityLogs        ActivityLog[]
+
+  @@index([role])
+}
+
+model StudioSettings {
+  id                                String   @id @default("default")
+  studioName                        String   @default("Sparkle Dance Studio, Nelamangala")
+  tagline                           String   @default("Where Rhythm Meets Precision & Artistry")
+  email                             String   @default("hello@danceflowpro.studio")
+  phone                             String   @default("+1 (555) 234-8910")
+  address                           String   @default("742 Performing Arts Boulevard, Suite 300, Austin, TX 78701")
+  hours                             String   @default("Mon - Sat: 7:00 AM - 9:00 PM | Sun: 9:00 AM - 4:00 PM")
+  allowInstructorViewParentContact  Boolean  @default(true)
+  allowInstructorEditPastAttendance Boolean  @default(true)
+  allowInstructorManageEvents       Boolean  @default(false)
+  whatsappEnabled                   Boolean  @default(false)
+  whatsappWebhookUrl                String?
+  emailNotificationsEnabled         Boolean  @default(false)
+  smtpHost                          String?
+  smsEnabled                        Boolean  @default(false)
+  smsProvider                       String?
+  updatedAt                         DateTime @updatedAt
+}
+
+model Instructor {
+  id              String            @id @default(cuid())
+  instructorCode  String            @unique
+  fullName        String
+  photoUrl        String?
+  phone           String
+  email           String            @unique
+  specialization  String
+  experienceYears Int               @default(1)
+  qualifications  String?
+  certificates    String?
+  joiningDate     DateTime          @default(now())
+  availableDays   String            @default("Mon,Tue,Wed,Thu,Fri,Sat")
+  workingSchedule String?
+  bio             String?
+  status          String            @default("ACTIVE") // ACTIVE | INACTIVE
+  isDemo          Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  user            User?
+  batches         Batch[]
+  students        Student[]
+  classSessions   ClassSession[]
+  progressRecords StudentProgress[]
+  eventLinks      EventInstructor[]
+
+  @@index([status])
+  @@index([isDemo])
+}
+
+model Batch {
+  id            String         @id @default(cuid())
+  batchCode     String         @unique
+  name          String
+  danceStyle    String
+  level         String         @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED | ALL_LEVELS
+  instructorId  String?
+  instructor    Instructor?    @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  classDays     String
+  startTime     String
+  endTime       String
+  room          String         @default("Studio A")
+  maxCapacity   Int            @default(20)
+  description   String?
+  status        String         @default("ACTIVE") // ACTIVE | PAUSED | COMPLETED | ARCHIVED
+  isDemo        Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  students      Student[]
+  attendances   Attendance[]
+  classSessions ClassSession[]
+  enquiries     Enquiry[]
+  announcements Announcement[]
+  albums        GalleryAlbum[]
+  mediaItems    MediaItem[]
+
+  @@index([status])
+  @@index([danceStyle])
+  @@index([instructorId])
+  @@index([isDemo])
+}
+
+model Student {
+  id               String             @id @default(cuid())
+  studentCode      String             @unique
+  fullName         String
+  photoUrl         String?
+  dateOfBirth      DateTime
+  gender           String             @default("Female")
+  parentName       String
+  parentContact    String
+  email            String?
+  address          String?
+  emergencyContact String
+  admissionDate    DateTime           @default(now())
+  danceStyle       String
+  batchId          String?
+  batch            Batch?             @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  instructorId     String?
+  instructor       Instructor?        @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  level            String             @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED | PRE_PROFESSIONAL
+  status           String             @default("ACTIVE") // ACTIVE | INACTIVE | ARCHIVED
+  notes            String?
+  isDemo           Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  user             User?
+  attendances      Attendance[]
+  progressRecords  StudentProgress[]
+  eventLinks       EventParticipant[]
+  convertedFrom    Enquiry?
+
+  @@index([status])
+  @@index([batchId])
+  @@index([instructorId])
+  @@index([danceStyle])
+  @@index([isDemo])
+}
+
+model Attendance {
+  id             String   @id @default(cuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  batchId        String
+  batch          Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  date           DateTime
+  dateKey        String   // YYYY-MM-DD for strict daily uniqueness
+  status         String   // PRESENT | ABSENT | LEAVE
+  remarks        String?
+  markedByUserId String?
+  markedBy       User?    @relation(fields: [markedByUserId], references: [id], onDelete: SetNull)
+  isDemo         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([studentId, batchId, dateKey])
+  @@index([dateKey])
+  @@index([batchId, dateKey])
+  @@index([studentId])
+}
+
+model ClassSession {
+  id                 String      @id @default(cuid())
+  title              String
+  batchId            String?
+  batch              Batch?      @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  instructorId       String?
+  instructor         Instructor? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  danceStyle         String
+  sessionDate        DateTime
+  dateKey            String      // YYYY-MM-DD
+  startTime          String      // HH:mm
+  endTime            String      // HH:mm
+  room               String      @default("Studio A")
+  isRecurring        Boolean     @default(false)
+  isHoliday          Boolean     @default(false)
+  status             String      @default("SCHEDULED") // SCHEDULED | CANCELLED | COMPLETED | HOLIDAY
+  cancellationReason String?
+  notes              String?
+  isDemo             Boolean     @default(false)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  @@index([dateKey])
+  @@index([batchId])
+  @@index([instructorId])
+  @@index([status])
+}
+
+model Enquiry {
+  id                 String    @id @default(cuid())
+  enquiryCode        String    @unique
+  studentName        String
+  parentName         String
+  contactNumber      String
+  email              String?
+  age                Int
+  interestedStyle    String
+  preferredBatchId   String?
+  preferredBatch     Batch?    @relation(fields: [preferredBatchId], references: [id], onDelete: SetNull)
+  enquiryDate        DateTime  @default(now())
+  followUpDate       DateTime?
+  source             String    @default("Website")
+  notes              String?
+  status             String    @default("NEW") // NEW | CONTACTED | TRIAL_SCHEDULED | CONVERTED | NOT_INTERESTED
+  convertedStudentId String?   @unique
+  convertedStudent   Student?  @relation(fields: [convertedStudentId], references: [id], onDelete: SetNull)
+  isDemo             Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status])
+  @@index([followUpDate])
+  @@index([isDemo])
+}
+
+model Event {
+  id              String             @id @default(cuid())
+  title           String
+  category        String             // COMPETITION | ANNUAL_FUNCTION | WORKSHOP | CULTURAL_PROGRAMME | STAGE_PERFORMANCE | SPECIAL_TRAINING | STUDENT_ACTIVITY
+  eventDate       DateTime
+  startTime       String?
+  endTime         String?
+  venue           String
+  description     String
+  scheduleDetails String?
+  results         String?
+  achievements    String?
+  coverImageUrl   String?
+  status          String             @default("UPCOMING") // UPCOMING | ONGOING | COMPLETED | CANCELLED
+  isPublic        Boolean            @default(true)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  participants    EventParticipant[]
+  instructors     EventInstructor[]
+  albums          GalleryAlbum[]
+  mediaItems      MediaItem[]
+
+  @@index([eventDate])
+  @@index([status])
+  @@index([isDemo])
+}
+
+model EventParticipant {
+  id        String  @id @default(cuid())
+  eventId   String
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  role      String?
+  award     String?
+  notes     String?
+
+  @@unique([eventId, studentId])
+}
+
+model EventInstructor {
+  id           String     @id @default(cuid())
+  eventId      String
+  event        Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  instructorId String
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  role         String?
+
+  @@unique([eventId, instructorId])
+}
+
+model StudentProgress {
+  id                       String      @id @default(cuid())
+  studentId                String
+  student                  Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  instructorId             String?
+  instructor               Instructor? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  recordMonth              String      // YYYY-MM
+  skillLevel               String
+  techniquesLearned        String
+  performanceScore         Int         @default(80)
+  rhythmScore              Int         @default(80)
+  postureScore             Int         @default(80)
+  expressionScore          Int         @default(80)
+  trainingProgress         String
+  competitionParticipation String?
+  achievements             String?
+  observations             String?
+  areasForImprovement      String?
+  isDemo                   Boolean     @default(false)
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
+
+  @@index([studentId])
+  @@index([recordMonth])
+}
+
+model Announcement {
+  id            String    @id @default(cuid())
+  title         String
+  content       String
+  category      String    // HOLIDAY | CANCELLATION | NEW_BATCH | EVENT | COMPETITION | PRACTICE | PARENT_MEETING | GENERAL
+  publishedAt   DateTime  @default(now())
+  expiresAt     DateTime?
+  targetGroup   String    @default("ALL") // ALL | INSTRUCTORS | STUDENTS_PARENTS | SPECIFIC_BATCH
+  targetBatchId String?
+  targetBatch   Batch?    @relation(fields: [targetBatchId], references: [id], onDelete: SetNull)
+  pinned        Boolean   @default(false)
+  channels      String    @default("PORTAL")
+  createdById   String?
+  createdBy     User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  isDemo        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([publishedAt])
+  @@index([category])
+  @@index([targetGroup])
+}
+
+model GalleryAlbum {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  eventDate   DateTime    @default(now())
+  eventId     String?
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  batchId     String?
+  batch       Batch?      @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  coverUrl    String?
+  isPublic    Boolean     @default(true)
+  isDemo      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  mediaItems  MediaItem[]
+}
+
+model MediaItem {
+  id               String        @id @default(cuid())
+  title            String
+  caption          String?
+  mediaType        String        @default("IMAGE") // IMAGE | VIDEO
+  fileUrl          String
+  fileName         String
+  mimeType         String
+  fileSize         Int           @default(0)
+  albumId          String?
+  album            GalleryAlbum? @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  eventId          String?
+  event            Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  batchId          String?
+  batch            Batch?        @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  capturedDate     DateTime      @default(now())
+  showOnPublicSite Boolean       @default(false)
+  isDemo           Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([albumId])
+  @@index([showOnPublicSite])
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  authorName String
+  authorRole String
+  quote      String
+  rating     Int      @default(5)
+  isPublic   Boolean  @default(true)
+  isDemo     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  actorName   String
+  action      String   // CREATE | UPDATE | DELETE | CONVERT | LOGIN | EXPORT | STATUS_CHANGE
+  entityType  String
+  entityId    String?
+  entityLabel String
+  details     String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType])
+}
