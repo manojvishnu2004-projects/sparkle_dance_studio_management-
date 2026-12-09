@@ -1,5 +1,5 @@
 [build]
-  command = "node -e \"require('fs').copyFileSync('prisma/schema.postgres.prisma','prisma/schema.prisma')\" && npx prisma generate && npm run build"
+  command = "node scripts/netlify-build.mjs"
   publish = ".next"
 
 [build.environment]

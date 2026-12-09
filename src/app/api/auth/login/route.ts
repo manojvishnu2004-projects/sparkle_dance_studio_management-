@@ -83,8 +83,13 @@ export async function POST(req: Request) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
+    const hasDb = Boolean(process.env.DATABASE_URL);
     return NextResponse.json(
-      { error: "Failed to authenticate." },
+      {
+        error: hasDb
+          ? "Database connection or schema not ready. Check DATABASE_URL and redeploy."
+          : "DATABASE_URL is not configured in Netlify Environment Variables.",
+      },
       { status: 500 }
     );
   }

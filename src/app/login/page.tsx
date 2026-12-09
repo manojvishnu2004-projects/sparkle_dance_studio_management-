@@ -68,18 +68,18 @@ export default function LoginPage() {
         <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-blue-600/20 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center shadow-lg">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center shadow-lg shrink-0">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
-            <span className="text-lg font-bold tracking-tight font-[family-name:var(--font-display)]">
+            <span className="text-base sm:text-lg font-bold tracking-tight font-[family-name:var(--font-display)] truncate">
               Sparkle Dance Studio, Nelamangala
             </span>
           </Link>
           <Link
             href="/"
-            className="text-xs font-medium text-slate-300 hover:text-white transition-colors"
+            className="text-xs font-medium text-slate-300 hover:text-white transition-colors shrink-0"
           >
             ← Back to Studio Website
           </Link>
