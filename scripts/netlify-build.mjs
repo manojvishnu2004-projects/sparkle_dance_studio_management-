@@ -31,6 +31,19 @@ async function main() {
     process.env.POSTGRES_PRISMA_URL ||
     pushUrl;
 
+  const sourceName = process.env.DATABASE_URL_UNPOOLED
+    ? "DATABASE_URL_UNPOOLED"
+    : process.env.POSTGRES_URL_NON_POOLING
+      ? "POSTGRES_URL_NON_POOLING"
+      : process.env.DATABASE_URL
+        ? "DATABASE_URL"
+        : process.env.POSTGRES_PRISMA_URL
+          ? "POSTGRES_PRISMA_URL"
+          : process.env.POSTGRES_URL
+            ? "POSTGRES_URL"
+            : "NONE";
+  console.log(`[Build] Detected DB env var: ${sourceName}`);
+
   if (pushUrl.startsWith("postgres://") || pushUrl.startsWith("postgresql://")) {
     let pushed = false;
     for (let attempt = 1; attempt <= 4; attempt++) {
