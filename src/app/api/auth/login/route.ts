@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       {
         error: hasDb
           ? "Database connection or schema not ready. Check DATABASE_URL and redeploy."
-          : "DATABASE_URL is not configured in Netlify Environment Variables.",
+          : "DATABASE_URL is not configured in your hosting Environment Variables.",
       },
       { status: 500 }
     );
