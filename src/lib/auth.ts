@@ -1,26 +1,21 @@
-import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import {
+  SESSION_COOKIE,
+  SessionPayload,
+  UserRole,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/jwt";
 
-export const SESSION_COOKIE = "danceflow_session";
-
-export type UserRole = "OWNER" | "INSTRUCTOR" | "PARENT_STUDENT";
-
-export interface SessionPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role: UserRole;
-  instructorId?: string | null;
-  studentId?: string | null;
-}
-
-function getSecretKey() {
-  const secret =
-    process.env.AUTH_SECRET || "danceflow-pro-fallback-dev-secret-2026";
-  return new TextEncoder().encode(secret);
-}
+export {
+  SESSION_COOKIE,
+  signSessionToken,
+  verifySessionToken,
+  type SessionPayload,
+  type UserRole,
+};
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
@@ -31,33 +26,6 @@ export async function verifyPassword(
   hash: string
 ): Promise<boolean> {
   return bcrypt.compare(password, hash);
-}
-
-export async function signSessionToken(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(getSecretKey());
-}
-
-export async function verifySessionToken(
-  token: string
-): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey());
-    if (!payload.userId || !payload.role) return null;
-    return {
-      userId: String(payload.userId),
-      email: String(payload.email || ""),
-      name: String(payload.name || ""),
-      role: payload.role as UserRole,
-      instructorId: payload.instructorId ? String(payload.instructorId) : null,
-      studentId: payload.studentId ? String(payload.studentId) : null,
-    };
-  } catch {
-    return null;
-  }
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
